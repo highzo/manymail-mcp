@@ -15,14 +15,15 @@ description: 以买邮（ManyMail）邮件营销平台操作手册。当用户�
 
 ## 认证
 
-- 注册 / 登录返回 JWT，之后请求带 `Authorization: Bearer <token>`。
-- 长期任务用 `POST /agent/keys` 签发 `mmk_` 开头的 API Key，可用 `Authorization: Bearer mmk_xxx` 或 `X-API-Key: mmk_xxx`。
+- **最省事：登录 / 注册即得长期 Key。** `POST /agent/login`（或 `/agent/register`）默认在 `data` 里同时返回 `token` 与 `api_key`（`mmk_` 开头，明文只返回这一次）；把 `api_key` 记下来，之后 **全部 40 个需登录接口**（发件箱、联系人、分组、模版、群发/单发、任务与日志、收件箱、Key 管理、改密/退出）带 `X-API-Key: mmk_xxx` 或 `Authorization: Bearer mmk_xxx` 即可，不需要再登录，也不受退出登录 / 改密影响。传 `issue_key:false` 可只取 token。
+- 也可以继续用注册 / 登录返回的 JWT：`Authorization: Bearer <token>`。
+- 想区分用途（例如 `cursor-agent`、`n8n-workflow`）时，用 `POST /agent/keys {"name":"…"}` 另签发一枚；同账号最多保留 30 枚有效 Key，登录签发时超出会返回 `api_key_error`（登录本身仍成功）。
 - GET 接口也可用 `?token=xxx`。
 - 响应统一为 `{"code":0,"message":"success","data":{…}}`；`code != 0` 即失败（401 未登录 / 400 参数错 / 404 不存在 / 403 封禁）。
 
 ## 标准工作流（照着做）
 
-1. `POST /agent/register`（或 `/agent/login`）拿 token；没有账号时用户名可用英文数字下划线。
+1. `POST /agent/register`（或 `/agent/login`）拿 `token` 与长期 `api_key`（`mmk_` 开头，默认 `issue_key:true` 签发）；之后所有请求带 `X-API-Key: <api_key>` 即可。没有账号时用户名可用英文数字下划线。
 2. `POST /agent/senders` 添加发件箱：`{"email":"you@qq.com","auth_code":"授权码"}`，服务器地址自动识别，不用填 SMTP。
 3. `POST /agent/senders/{id}/test` 测通 SMTP 再继续；失败就检查授权码或换 `smtp_host`。
 4. `POST /agent/contacts/batch` 批量加联系人（可带姓名/公司/电话/分组）；不指定分组时每 800 人自动切成「分组1」「分组2」。单个加用 `/agent/contacts/single`。
@@ -30,7 +31,7 @@ description: 以买邮（ManyMail）邮件营销平台操作手册。当用户�
 6. `POST /agent/broadcast` 群发。**真实邮件场景建议先 `"start": false` 建草稿**，`GET /agent/tasks/{id}` 核对收件人数与内容，再 `POST /agent/tasks/{id}/start` 启动；可传 `categories`（分组名）或 `template_id` / `template_ids`。
 7. `GET /agent/tasks/{id}` 轮询 `progress` 与 `stats`；`GET /agent/tasks/{id}/logs` 看逐封日志，把 `failed` 的挑出来用 `/agent/send` 或新任务重发。
 8. `GET /agent/messages?unread=1` 看未读回信 → `GET /agent/messages/detail/{id}` 读全文 → `POST /agent/messages/{id}/read` 标已读；`GET /agent/messages/search?q=&email=` 按关键词或联系人搜索。
-9. 需要长期运行时 `POST /agent/keys {"name":"my-agent"}` 签发 API Key（明文只返回一次），后续只用 `X-API-Key`。
+9. 登录时已默认签发长期 API Key；如需额外一枚（分用途 / 换了运行环境）用 `POST /agent/keys {"name":"my-agent"}`，后续只用 `X-API-Key`。`GET /agent/me` 返回 `auth_method`（`jwt` / `api_key`）与 `api_key_count` 可自查。
 10. 结束或安全要求时 `POST /agent/logout` 吊销 JWT；`DELETE /agent/keys/{id}` 吊销 Key；`POST /agent/password` 改密（返回新 token，旧 JWT 全失效）。
 
 ## 工具 / 接口参考
@@ -39,11 +40,11 @@ description: 以买邮（ManyMail）邮件营销平台操作手册。当用户�
 
 | 接口 | 说明 | 关键参数 |
 | --- | --- | --- |
-| `POST /agent/register` | 注册并返回 token（公开） | `username`, `password`(≥6) |
-| `POST /agent/login` | 登录换 token（公开） | `username`, `password`, `device_id?` |
+| `POST /agent/register` | 注册并返回 token 与长期 `api_key`（公开） | `username`, `password`(≥6), `issue_key?`(默认 true), `key_name?` |
+| `POST /agent/login` | 登录并默认签发长期 `api_key`（公开） | `username`, `password`, `issue_key?`(默认 true), `key_name?`, `device_id?` |
 | `GET /agent/me` | 账号自检，返回配额、联系人总数、分组、最近任务、`next_steps` | — |
 | `GET /agent/keys` | 已签发 Key（只显示前缀） | — |
-| `POST /agent/keys` | 签发长期 API Key，明文只返回一次 | `name?` |
+| `POST /agent/keys` | 另签发一枚长期 API Key，明文只返回一次（登录时已默认签发） | `name?` |
 | `DELETE /agent/keys/{id}` | 吊销 API Key | — |
 | `POST /agent/password` | 改密，旧 JWT 全失效，返回新 token | `old_password`, `new_password` |
 | `POST /agent/logout` | 退出，服务端 `token_version`+1；API Key 不受影响 | — |

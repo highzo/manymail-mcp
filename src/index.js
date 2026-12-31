@@ -85,7 +85,7 @@ function run(fn) {
           const data = await callApi("POST", "/agent/login", {
             body: { username: session.username, password: session.password },
           });
-          if (data && data.token) session.token = data.token;
+          if (data) session.token = data.api_key || data.token || session.token;
         }
       }
       return ok(await fn(args || {}));
@@ -119,16 +119,21 @@ tool(
   server,
   "register",
   {
-    title: "注册以买邮账号",
-    description: "公开接口。用 username + password 注册，成功直接返回长期 JWT token 并自动保存到当前会话（后续工具无需再手动传 token）。",
+    title: "注册以买邮账号（顺带拿长期 API Key）",
+    description:
+      "公开接口。用 username + password 注册，响应里同时返回 token 和长期 API Key（api_key，mmk_ 开头）。" +
+      "本 MCP 会自动把 api_key 存入当前会话，后续 43 个工具直接可用；这个 api_key 也可以交给别的 AI 或系统长期使用（明文只返回这一次）。",
     inputSchema: {
       username: z.string().describe("邮箱 / 手机号 / 英文数字下划线"),
       password: z.string().min(6).describe("密码，至少 6 位"),
+      key_name: z.string().optional().describe("给这枚 Key 起个用途备注，默认 ai-agent"),
     },
   },
   run(async (a) => {
-    const data = await callApi("POST", "/agent/register", { body: { username: a.username, password: a.password } });
-    if (data && data.token) session.token = data.token;
+    const data = await callApi("POST", "/agent/register", {
+      body: { username: a.username, password: a.password, issue_key: true, key_name: a.key_name },
+    });
+    if (data) session.token = data.api_key || data.token || session.token;
     return data;
   })
 );
@@ -137,16 +142,21 @@ tool(
   server,
   "login",
   {
-    title: "登录以买邮账号",
-    description: "用账号密码换取 JWT token 并保存到当前会话。",
+    title: "登录以买邮账号（默认返回长期 API Key）",
+    description:
+      "用账号密码登录，响应默认返回长期 API Key（api_key，mmk_ 开头，明文只返回这一次），本 MCP 会把它存入当前会话并用于后续所有工具调用。" +
+      "也可以把这枚 api_key 复制给别的 AI / 自动化系统，作为 MANYMAIL_API_KEY 环境变量长期使用（全部 40 个需登录接口都认这个 Key）。",
     inputSchema: {
       username: z.string(),
       password: z.string(),
+      key_name: z.string().optional().describe("给这枚 Key 起个用途备注，默认 ai-agent"),
     },
   },
   run(async (a) => {
-    const data = await callApi("POST", "/agent/login", { body: { username: a.username, password: a.password } });
-    if (data && data.token) session.token = data.token;
+    const data = await callApi("POST", "/agent/login", {
+      body: { username: a.username, password: a.password, issue_key: true, key_name: a.key_name },
+    });
+    if (data) session.token = data.api_key || data.token || session.token;
     return data;
   })
 );

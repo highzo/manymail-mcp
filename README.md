@@ -28,9 +28,9 @@
 
 三种方式任选其一：
 
-1. 在工具里调用 `register` / `login`（账号密码），token 会保存在当前会话内存里；
-2. 环境变量 `MANYMAIL_TOKEN` 传 JWT；
-3. 环境变量 `MANYMAIL_TOKEN`（或 `MANYMAIL_API_KEY`）传 `mmk_` 开头的长期 API Key（推荐给长期运行的 Agent）。
+1. 在工具里调用 `register` / `login`（账号密码）：服务端默认在响应里返回长期 **API Key**（`api_key`，`mmk_` 开头）与 token，MCP 会自动把 `api_key` 存进当前会话，43 个工具直接可用；把返回的 `api_key` 复制走给别的 AI 也能用；
+2. 环境变量 `MANYMAIL_TOKEN`（或 `MANYMAIL_API_KEY`）传那枚 `mmk_` API Key —— 推荐给长期运行的 Agent，登录一次就能一直用，不受退出登录 / 改密影响；
+3. 环境变量 `MANYMAIL_TOKEN` 传 JWT（`eyJ…` 开头）也支持。
 
 ### 2. 接入客户端
 
