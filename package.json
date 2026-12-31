@@ -1,0 +1,38 @@
+{
+  "name": "manymail-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for ManyMail (以买邮): let AI agents register, add sender mailboxes, manage contacts and groups, build email templates, broadcast, read send logs and inbox, and manage API keys.",
+  "type": "module",
+  "bin": {
+    "manymail-mcp": "src/index.js"
+  },
+  "main": "src/index.js",
+  "files": [
+    "src",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "smoke": "node scripts/smoke.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "email",
+    "edm",
+    "many-mail",
+    "manymail",
+    "以买邮",
+    "ai-agent"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  }
+}

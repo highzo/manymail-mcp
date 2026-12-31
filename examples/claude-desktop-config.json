@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "manymail": {
+      "command": "npx",
+      "args": ["-y", "github:highzo/manymail-mcp"],
+      "env": {
+        "MANYMAIL_TOKEN": "mmk_replace_with_your_api_key"
+      }
+    }
+  }
+}
